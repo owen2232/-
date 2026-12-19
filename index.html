@@ -735,29 +735,45 @@ function render() {
 document.getElementById('prevMonthBtn').addEventListener('click', () => {
   currentMonth = shiftMonth(currentMonth, -1);
   localStorage.setItem('currentMonth', currentMonth);
-  
-async function copyText(text, btn, origLabel) {
+  loadMonthFields(currentMonth);
+  render();
+});
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  const range = document.createRange();
+  range.selectNodeContents(ta);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  ta.setSelectionRange(0, text.length);
   let ok = false;
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      ok = true;
-    }
-  } catch (_) {}
-  if (!ok) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    try { ok = document.execCommand('copy'); } catch (_) {}
-    document.body.removeChild(ta);
-  }
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function showCopyResult(btn, ok, origLabel) {
   btn.textContent = ok ? '복사됨 ✓' : '길게눌러 복사';
   setTimeout(() => { btn.textContent = origLabel; }, 1400);
 }
+
+function copyText(text, btn, origLabel) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => showCopyResult(btn, true, origLabel))
+      .catch(() => showCopyResult(btn, fallbackCopy(text), origLabel));
+  } else {
+    showCopyResult(btn, fallbackCopy(text), origLabel);
+  }
+}
+
 document.getElementById('copyDailyBtn').addEventListener('click', function() {
   copyText(buildOutputs().dailyText, this, '일비 복사');
 });
@@ -766,10 +782,6 @@ document.getElementById('copyTransBtn').addEventListener('click', function() {
 });
 document.getElementById('copyTollBtn').addEventListener('click', function() {
   copyText(buildOutputs().tollText, this, '통행료 복사');
-});
-
-loadMonthFields(currentMonth);
-  render();
 });
 document.getElementById('nextMonthBtn').addEventListener('click', () => {
   currentMonth = shiftMonth(currentMonth, 1);
@@ -794,15 +806,26 @@ document.getElementById('btnMonthEnd').addEventListener('click', () => {
   localStorage.setItem(`end_${currentMonth}`, String(maxD));
   render();
 });
-document.getElementById('btnResetMonth').addEventListener('click', () => {
+document.getElementById('btnResetMonth').addEventListener('click', function() {
   const maxD = getDaysInMonth(currentMonth);
+  localStorage.removeItem(`start_${currentMonth}`);
+  localStorage.removeItem(`end_${currentMonth}`);
+  localStorage.removeItem(`daily_${currentMonth}`);
+  localStorage.removeItem(`km_${currentMonth}`);
+  localStorage.removeItem(`mult_${currentMonth}`);
+  localStorage.removeItem('lastDailyRate');
+  localStorage.removeItem('lastKmRate');
+  localStorage.removeItem('lastKmMult');
+  localStorage.removeItem(`tolls_${currentMonth}`);
   for (let d = 1; d <= maxD; d++) {
     localStorage.removeItem(`day_${currentMonth}_${d}`);
     localStorage.removeItem(`ovd_${currentMonth}_${d}`);
     localStorage.removeItem(`ovm_${currentMonth}_${d}`);
   }
-  selectedEditDay = null;
+  loadMonthFields(currentMonth);
   render();
+  this.textContent = '초기화됨 ✓';
+  setTimeout(() => { this.textContent = '기본 초기화'; }, 1200);
 });
 
 startDayInput.addEventListener('input', () => {
