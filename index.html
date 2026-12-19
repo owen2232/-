@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>비용 정산</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #000000;
+  --on-key: #FFFFFF;
+  --red: #DC2626;
+  --amber: #D97706;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .07);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --red: #EF4444;
+    --amber: #F59E0B;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px;
+}
+.hero {
+  background: linear-gradient(135deg, #1E3A5F 0%, #14181F 100%);
+  color: #FFFFFF;
+  overflow: hidden;
+}
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  background: rgb(255 255 255 / .14);
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms ease-out;
+}
+.nav-btn:active { transform: scale(.94); }
+.hero-sub {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(255 255 255 / .9);
+}
+.hero-amount {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.hero-amount .unit {
+  font-size: 19px;
+  font-weight: 500;
+  color: rgb(255 255 255 / .72);
+  margin-left: 3px;
+}
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: rgb(255 255 255 / .8);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  text-wrap: balance;
+}
+.quick-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  min-height: 32px;
+  padding: 0 11px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.chip:active { transform: scale(.96); }
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 520px) {
+  .fields-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.field-label {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.input {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  outline: none;
+}
+.input:focus {
+  box-shadow: 0 0 0 2px var(--key);
+}
+.hint {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: 8px;
+}
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.dow {
+  text-align: center;
+  font-size: 12px;
+  color: var(--quiet);
+  padding-bottom: 4px;
+}
+.dow.sun { color: var(--red); }
+.day-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 4px 2px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: transform 120ms ease-out;
+}
+.day-btn:active { transform: scale(.97); }
+.day-btn.active {
+  background: var(--key);
+  color: var(--on-key);
+  font-weight: 600;
+}
+.day-btn.custom::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--amber);
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+.day-btn.out {
+  opacity: .35;
+}
+.override-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.override-box.open { display: flex; }
+.override-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+.btn-sm {
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--key);
+  color: var(--on-key);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-sm.ghost {
+  background: var(--card);
+  color: var(--text);
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.tab {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 14px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.tab:active { transform: scale(.97); }
+.tab.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.preview {
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 14px;
+  font-family: "JetBrains Mono", Pretendard, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  user-select: all;
+  -webkit-user-select: all;
+  margin: 0;
+}
+.toll-form {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.toll-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.toll-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.del-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--red);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+@media (min-width: 680px) {
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+
+.copy-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.copy-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  min-height: 42px;
+  padding: 8px 10px;
+  background: rgb(255 255 255 / .16);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.copy-btn:first-child {
+  background: #FFFFFF;
+  color: #111214;
+}
+.copy-btn:active { transform: scale(.96); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card hero">
+    <div class="hero-top">
+      <div class="hero-sub" id="heroSub">2026년 12월 · 1일~19일 (17일)</div>
+      <div class="month-nav">
+        <button class="nav-btn" id="prevMonthBtn" type="button" aria-label="이전 달">◀</button>
+        <button class="nav-btn" id="nextMonthBtn" type="button" aria-label="다음 달">▶</button>
+      </div>
+    </div>
+    <div class="hero-amount"><span id="heroTotal">805,766</span><span class="unit">원</span></div>
+    <div class="hero-meta">
+      <span>일비 <strong id="heroDaily">787,100</strong>원</span>
+      <span>시외 <strong id="heroTrans">18,666</strong>원</span>
+      <span>통행료 <strong id="heroToll">0</strong>원</span>
+    </div>
+    <div class="copy-row">
+      <button class="copy-btn" id="copyDailyBtn" type="button">일비 복사</button>
+      <button class="copy-btn" id="copyTransBtn" type="button">시외 복사</button>
+      <button class="copy-btn" id="copyTollBtn" type="button">통행료 복사</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <h2 class="section-title">이달 정산 기준</h2>
+      <div class="quick-chips">
+        <button class="chip" id="btnTodayEnd" type="button">오늘까지</button>
+        <button class="chip" id="btnMonthEnd" type="button">말일까지</button>
+        <button class="chip" id="btnResetMonth" type="button">기본 초기화</button>
+      </div>
+    </div>
+    <div class="fields fields-5">
+      <div class="field-group">
+        <label class="field-label" for="startDayInput">시작일</label>
+        <input class="input" id="startDayInput" type="number" min="1" max="31" value="1">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="endDayInput">마감일</label>
+        <input class="input" id="endDayInput" type="number" min="1" max="31" value="19">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="dailyRateInput">일비 (원)</label>
+        <input class="input" id="dailyRateInput" type="number" min="0" step="100" value="46300">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="kmRateInput">시외 km당</label>
+        <input class="input" id="kmRateInput" type="number" min="0" step="1" value="183">
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="kmMultInput">시외 횟수</label>
+        <input class="input" id="kmMultInput" type="number" min="0" step="1" value="6">
+      </div>
+    </div>
+    <div class="hint" id="formulaHint">시외교통비: 183 × 6 = 1098원 / 일 · 월별 독립 저장</div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="section-head">
+        <h2 class="section-title">근무일 · 개별 수정</h2>
+        <div class="quick-chips">
+          <button class="chip active" id="modeToggleBtn" type="button">근무일 선택</button>
+          <button class="chip" id="modeEditBtn" type="button">날짜별 금액 수정</button>
+        </div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+      <div class="override-box" id="overrideBox">
+        <div class="field-label" id="overrideTitle">12/19 개별 설정 (비워두면 기본값 사용)</div>
+        <div class="override-row">
+          <div class="field-group">
+            <label class="field-label" for="ovDaily">일비 (원)</label>
+            <input class="input" id="ovDaily" type="number" placeholder="기본값" style="background:var(--card)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="ovMult">시외 횟수</label>
+            <input class="input" id="ovMult" type="number" placeholder="기본값" style="background:var(--card)">
+          </div>
+          <button class="btn-sm ghost" id="ovClearBtn" type="button">초기화</button>
+        </div>
+      </div>
+      <div class="hint" id="calHint">탭해서 근무일 제외·추가 (주황 점은 개별 수정된 날짜)</div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2 class="section-title">정산 내역 (길게 눌러 복사)</h2>
+        <div class="quick-chips">
+          <button class="chip active" id="toggleFormulaBtn" type="button">수식 포함</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tabDaily" type="button">일비</button>
+        <button class="tab" id="tabTrans" type="button">시외교통비</button>
+        <button class="tab" id="tabToll" type="button">통행료</button>
+      </div>
+      <div id="tollPanel" style="display:none;">
+        <div class="toll-form">
+          <input class="input" id="tollDayInput" type="number" min="1" max="31" placeholder="일">
+          <input class="input" id="tollAmtInput" type="number" min="0" step="10" placeholder="실결제 금액 (원)">
+          <button class="btn-sm" id="tollAddBtn" type="button">추가</button>
+        </div>
+        <div class="toll-list" id="tollList"></div>
+      </div>
+      <pre class="preview" id="previewBox"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const KR_HOLIDAYS = new Set([
+  '2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01','2026-03-02',
+  '2026-05-05','2026-05-24','2026-05-25','2026-06-03','2026-06-06','2026-08-15',
+  '2026-08-17','2026-09-24','2026-09-25','2026-09-26','2026-10-03','2026-10-05',
+  '2026-10-09','2026-12-25',
+  '2027-01-01','2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-03-01',
+  '2027-05-05','2027-05-13','2027-06-06','2027-08-15','2027-08-16','2027-09-14',
+  '2027-09-15','2027-09-16','2027-10-03','2027-10-04','2027-10-09','2027-10-11','2027-12-25'
+]);
+
+const startDayInput = document.getElementById('startDayInput');
+const endDayInput = document.getElementById('endDayInput');
+const dailyRateInput = document.getElementById('dailyRateInput');
+const kmRateInput = document.getElementById('kmRateInput');
+const kmMultInput = document.getElementById('kmMultInput');
+const daysGrid = document.getElementById('daysGrid');
+const previewBox = document.getElementById('previewBox');
+const tabDaily = document.getElementById('tabDaily');
+const tabTrans = document.getElementById('tabTrans');
+const tabToll = document.getElementById('tabToll');
+const modeToggleBtn = document.getElementById('modeToggleBtn');
+const modeEditBtn = document.getElementById('modeEditBtn');
+const overrideBox = document.getElementById('overrideBox');
+const ovDaily = document.getElementById('ovDaily');
+const ovMult = document.getElementById('ovMult');
+const toggleFormulaBtn = document.getElementById('toggleFormulaBtn');
+const tollPanel = document.getElementById('tollPanel');
+const tollDayInput = document.getElementById('tollDayInput');
+const tollAmtInput = document.getElementById('tollAmtInput');
+const tollList = document.getElementById('tollList');
+
+let currentMonth = localStorage.getItem('currentMonth') || '2026-12';
+let activeTab = sessionStorage.getItem('activeTab') || 'daily';
+let calMode = 'toggle'; // 'toggle' | 'edit'
+let selectedEditDay = null;
+let showFormula = localStorage.getItem('showFormula') !== '0';
+
+function getDaysInMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+function shiftMonth(ym, delta) {
+  const [y, m] = ym.split('-').map(Number);
+  const dt = new Date(y, m - 1 + delta, 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function loadMonthFields(ym) {
+  const maxD = getDaysInMonth(ym);
+  const now = new Date();
+  const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const defaultEnd = (ym === '2026-12') ? 19 : (ym === nowYm ? now.getDate() : maxD);
+
+  startDayInput.value = localStorage.getItem(`start_${ym}`) || '1';
+  const savedEnd = localStorage.getItem(`end_${ym}`);
+  endDayInput.value = savedEnd ? Math.min(maxD, Number(savedEnd)) : defaultEnd;
+  dailyRateInput.value = localStorage.getItem(`daily_${ym}`) || localStorage.getItem('lastDailyRate') || '46300';
+  kmRateInput.value = localStorage.getItem(`km_${ym}`) || localStorage.getItem('lastKmRate') || '183';
+  kmMultInput.value = localStorage.getItem(`mult_${ym}`) || localStorage.getItem('lastKmMult') || '6';
+  selectedEditDay = null;
+}
+
+function isDefaultWorkday(ym, day) {
+  const [y, m] = ym.split('-').map(Number);
+  const dt = new Date(y, m - 1, day);
+  if (dt.getDay() === 0) return false;
+  const iso = `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  return !KR_HOLIDAYS.has(iso);
+}
+
+function getDayState(ym, day) {
+  const saved = localStorage.getItem(`day_${ym}_${day}`);
+  if (saved === '1') return true;
+  if (saved === '0') return false;
+  return isDefaultWorkday(ym, day);
+}
+
+function getDayOverride(ym, day) {
+  const d = localStorage.getItem(`ovd_${ym}_${day}`);
+  const m = localStorage.getItem(`ovm_${ym}_${day}`);
+  return {
+    daily: d !== null && d !== '' ? Number(d) : null,
+    mult: m !== null && m !== '' ? Number(m) : null
+  };
+}
+
+function getTolls(ym) {
+  try {
+    return JSON.parse(localStorage.getItem(`tolls_${ym}`) || '[]');
+  } catch (_) { return []; }
+}
+
+function saveTolls(ym, arr) {
+  localStorage.setItem(`tolls_${ym}`, JSON.stringify(arr));
+}
+
+function buildOutputs() {
+  const ym = currentMonth;
+  const [y, m] = ym.split('-').map(Number);
+  const maxDays = getDaysInMonth(ym);
+  const startDay = Math.max(1, Math.min(maxDays, Number(startDayInput.value) || 1));
+  const endDay = Math.max(startDay, Math.min(maxDays, Number(endDayInput.value) || maxDays));
+  const dailyRate = Math.max(0, Number(dailyRateInput.value) || 0);
+  const kmRate = Math.max(0, Number(kmRateInput.value) || 0);
+  const kmMult = Math.max(0, Number(kmMultInput.value) || 0);
+
+  const workDays = [];
+  let dailyTotal = 0;
+  let transTotal = 0;
+  const dailyLines = [];
+  const transLines = [];
+
+  for (let d = startDay; d <= endDay; d++) {
+    if (!getDayState(ym, d)) continue;
+    workDays.push(d);
+    const ov = getDayOverride(ym, d);
+    const dAmt = ov.daily !== null ? ov.daily : dailyRate;
+    const dMult = ov.mult !== null ? ov.mult : kmMult;
+    const tAmt = kmRate * dMult;
+    dailyTotal += dAmt;
+    transTotal += tAmt;
+    dailyLines.push(`${m}/${d} ${dAmt}`);
+    transLines.push(showFormula ? `${m}/${d} ${kmRate}x${dMult} = ${tAmt}` : `${m}/${d} ${tAmt}`);
+  }
+  dailyLines.push(`합계 ${dailyTotal}`);
+  transLines.push(`합계 ${transTotal}`);
+
+  // Tolls grouped by date within range
+  const tolls = getTolls(ym).filter(t => t.day >= startDay && t.day <= endDay);
+  const tollByDay = new Map();
+  let tollTotal = 0;
+  tolls.forEach(t => {
+    tollByDay.set(t.day, (tollByDay.get(t.day) || 0) + t.amt);
+    tollTotal += t.amt;
+  });
+  const sortedTollDays = Array.from(tollByDay.keys()).sort((a, b) => a - b);
+  const tollLines = sortedTollDays.map(d => `${m}/${d} ${tollByDay.get(d)}`);
+  tollLines.push(`합계 ${tollTotal}`);
+
+  return {
+    y, m, maxDays, startDay, endDay, dailyRate, kmRate, kmMult,
+    workDays, dailyTotal, transTotal, tollTotal,
+    dailyText: dailyLines.join('\n'),
+    transText: transLines.join('\n'),
+    tollText: tollLines.join('\n')
+  };
+}
+
+function render() {
+  const out = buildOutputs();
+  document.getElementById('heroSub').textContent =
+    `${out.y}년 ${out.m}월 · ${out.startDay}일~${out.endDay}일 (${out.workDays.length}일)`;
+  document.getElementById('heroTotal').textContent =
+    (out.dailyTotal + out.transTotal + out.tollTotal).toLocaleString('ko-KR');
+  document.getElementById('heroDaily').textContent = out.dailyTotal.toLocaleString('ko-KR');
+  document.getElementById('heroTrans').textContent = out.transTotal.toLocaleString('ko-KR');
+  document.getElementById('heroToll').textContent = out.tollTotal.toLocaleString('ko-KR');
+  document.getElementById('formulaHint').textContent =
+    `시외교통비: ${out.kmRate} × ${out.kmMult} = ${out.kmRate * out.kmMult}원 / 일 · 월별 독립 저장`;
+
+  modeToggleBtn.classList.toggle('active', calMode === 'toggle');
+  modeEditBtn.classList.toggle('active', calMode === 'edit');
+  toggleFormulaBtn.classList.toggle('active', showFormula);
+  toggleFormulaBtn.style.display = activeTab === 'trans' ? 'inline-flex' : 'none';
+
+  daysGrid.innerHTML = '';
+  ['일','월','화','수','목','금','토'].forEach((label, i) => {
+    const el = document.createElement('div');
+    el.className = 'dow' + (i === 0 ? ' sun' : '');
+    el.textContent = label;
+    daysGrid.appendChild(el);
+  });
+  const firstDow = new Date(out.y, out.m - 1, 1).getDay();
+  for (let i = 0; i < firstDow; i++) daysGrid.appendChild(document.createElement('div'));
+
+  for (let d = 1; d <= out.maxDays; d++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const inRange = d >= out.startDay && d <= out.endDay;
+    const active = inRange && getDayState(currentMonth, d);
+    const ov = getDayOverride(currentMonth, d);
+    const hasCustom = ov.daily !== null || ov.mult !== null;
+    btn.className = 'day-btn' + (active ? ' active' : '') + (hasCustom ? ' custom' : '') + (!inRange ? ' out' : '');
+    btn.textContent = d;
+    if (inRange) {
+      btn.addEventListener('click', () => {
+        if (calMode === 'toggle') {
+          const cur = getDayState(currentMonth, d);
+          localStorage.setItem(`day_${currentMonth}_${d}`, cur ? '0' : '1');
+        } else {
+          selectedEditDay = d;
+        }
+        render();
+      });
+    }
+    daysGrid.appendChild(btn);
+  }
+
+  if (calMode === 'edit' && selectedEditDay !== null) {
+    overrideBox.classList.add('open');
+    document.getElementById('overrideTitle').textContent =
+      `${out.m}/${selectedEditDay} 개별 설정 (비워두면 기본값)`;
+    const ov = getDayOverride(currentMonth, selectedEditDay);
+    ovDaily.value = ov.daily !== null ? ov.daily : '';
+    ovMult.value = ov.mult !== null ? ov.mult : '';
+  } else {
+    overrideBox.classList.remove('open');
+  }
+
+  tabDaily.classList.toggle('active', activeTab === 'daily');
+  tabTrans.classList.toggle('active', activeTab === 'trans');
+  tabToll.classList.toggle('active', activeTab === 'toll');
+  tollPanel.style.display = activeTab === 'toll' ? 'block' : 'none';
+
+  if (activeTab === 'toll') {
+    const tolls = getTolls(currentMonth);
+    tollList.innerHTML = '';
+    tolls.forEach((t, idx) => {
+      const row = document.createElement('div');
+      row.className = 'toll-item';
+      row.innerHTML = `<span>${out.m}/${t.day} · ${t.amt.toLocaleString('ko-KR')}원</span>`;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        const arr = getTolls(currentMonth);
+        arr.splice(idx, 1);
+        saveTolls(currentMonth, arr);
+        render();
+      });
+      row.appendChild(del);
+      tollList.appendChild(row);
+    });
+    previewBox.textContent = out.tollText;
+  } else {
+    previewBox.textContent = activeTab === 'daily' ? out.dailyText : out.transText;
+  }
+}
+
+document.getElementById('prevMonthBtn').addEventListener('click', () => {
+  currentMonth = shiftMonth(currentMonth, -1);
+  localStorage.setItem('currentMonth', currentMonth);
+  
+async function copyText(text, btn, origLabel) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (_) {}
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+  btn.textContent = ok ? '복사됨 ✓' : '길게눌러 복사';
+  setTimeout(() => { btn.textContent = origLabel; }, 1400);
+}
+document.getElementById('copyDailyBtn').addEventListener('click', function() {
+  copyText(buildOutputs().dailyText, this, '일비 복사');
+});
+document.getElementById('copyTransBtn').addEventListener('click', function() {
+  copyText(buildOutputs().transText, this, '시외 복사');
+});
+document.getElementById('copyTollBtn').addEventListener('click', function() {
+  copyText(buildOutputs().tollText, this, '통행료 복사');
+});
+
+loadMonthFields(currentMonth);
+  render();
+});
+document.getElementById('nextMonthBtn').addEventListener('click', () => {
+  currentMonth = shiftMonth(currentMonth, 1);
+  localStorage.setItem('currentMonth', currentMonth);
+  loadMonthFields(currentMonth);
+  render();
+});
+document.getElementById('btnTodayEnd').addEventListener('click', () => {
+  const now = new Date();
+  currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  localStorage.setItem('currentMonth', currentMonth);
+  loadMonthFields(currentMonth);
+  endDayInput.value = now.getDate();
+  localStorage.setItem(`end_${currentMonth}`, String(now.getDate()));
+  render();
+});
+document.getElementById('btnMonthEnd').addEventListener('click', () => {
+  const maxD = getDaysInMonth(currentMonth);
+  startDayInput.value = 1;
+  endDayInput.value = maxD;
+  localStorage.setItem(`start_${currentMonth}`, '1');
+  localStorage.setItem(`end_${currentMonth}`, String(maxD));
+  render();
+});
+document.getElementById('btnResetMonth').addEventListener('click', () => {
+  const maxD = getDaysInMonth(currentMonth);
+  for (let d = 1; d <= maxD; d++) {
+    localStorage.removeItem(`day_${currentMonth}_${d}`);
+    localStorage.removeItem(`ovd_${currentMonth}_${d}`);
+    localStorage.removeItem(`ovm_${currentMonth}_${d}`);
+  }
+  selectedEditDay = null;
+  render();
+});
+
+startDayInput.addEventListener('input', () => {
+  localStorage.setItem(`start_${currentMonth}`, startDayInput.value);
+  render();
+});
+endDayInput.addEventListener('input', () => {
+  localStorage.setItem(`end_${currentMonth}`, endDayInput.value);
+  render();
+});
+dailyRateInput.addEventListener('input', () => {
+  localStorage.setItem(`daily_${currentMonth}`, dailyRateInput.value);
+  localStorage.setItem('lastDailyRate', dailyRateInput.value);
+  render();
+});
+kmRateInput.addEventListener('input', () => {
+  localStorage.setItem(`km_${currentMonth}`, kmRateInput.value);
+  localStorage.setItem('lastKmRate', kmRateInput.value);
+  render();
+});
+kmMultInput.addEventListener('input', () => {
+  localStorage.setItem(`mult_${currentMonth}`, kmMultInput.value);
+  localStorage.setItem('lastKmMult', kmMultInput.value);
+  render();
+});
+
+modeToggleBtn.addEventListener('click', () => { calMode = 'toggle'; render(); });
+modeEditBtn.addEventListener('click', () => { calMode = 'edit'; render(); });
+ovDaily.addEventListener('input', () => {
+  if (selectedEditDay === null) return;
+  localStorage.setItem(`ovd_${currentMonth}_${selectedEditDay}`, ovDaily.value);
+  render();
+});
+ovMult.addEventListener('input', () => {
+  if (selectedEditDay === null) return;
+  localStorage.setItem(`ovm_${currentMonth}_${selectedEditDay}`, ovMult.value);
+  render();
+});
+document.getElementById('ovClearBtn').addEventListener('click', () => {
+  if (selectedEditDay === null) return;
+  localStorage.removeItem(`ovd_${currentMonth}_${selectedEditDay}`);
+  localStorage.removeItem(`ovm_${currentMonth}_${selectedEditDay}`);
+  render();
+});
+
+toggleFormulaBtn.addEventListener('click', () => {
+  showFormula = !showFormula;
+  localStorage.setItem('showFormula', showFormula ? '1' : '0');
+  render();
+});
+
+tabDaily.addEventListener('click', () => { activeTab = 'daily'; sessionStorage.setItem('activeTab', activeTab); render(); });
+tabTrans.addEventListener('click', () => { activeTab = 'trans'; sessionStorage.setItem('activeTab', activeTab); render(); });
+tabToll.addEventListener('click', () => { activeTab = 'toll'; sessionStorage.setItem('activeTab', activeTab); render(); });
+
+document.getElementById('tollAddBtn').addEventListener('click', () => {
+  const d = Number(tollDayInput.value);
+  const a = Number(tollAmtInput.value);
+  const maxD = getDaysInMonth(currentMonth);
+  if (!d || d < 1 || d > maxD || isNaN(a) || a <= 0) return;
+  const arr = getTolls(currentMonth);
+  arr.push({ day: d, amt: a });
+  saveTolls(currentMonth, arr);
+  tollAmtInput.value = '';
+  render();
+});
+
+loadMonthFields(currentMonth);
+render();
+</script>
+</body>
+</html>
