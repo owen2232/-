@@ -397,11 +397,6 @@ body {
       <span>시외 <strong id="heroTrans">18,666</strong>원</span>
       <span>통행료 <strong id="heroToll">0</strong>원</span>
     </div>
-    <div class="copy-row">
-      <button class="copy-btn" id="copyDailyBtn" type="button">일비 복사</button>
-      <button class="copy-btn" id="copyTransBtn" type="button">시외 복사</button>
-      <button class="copy-btn" id="copyTollBtn" type="button">통행료 복사</button>
-    </div>
   </div>
 
   <div class="card">
@@ -431,7 +426,7 @@ body {
         <input class="input" id="kmRateInput" type="number" min="0" step="1" value="183">
       </div>
       <div class="field-group">
-        <label class="field-label" for="kmMultInput">시외 횟수</label>
+        <label class="field-label" for="kmMultInput">시외 키로수</label>
         <input class="input" id="kmMultInput" type="number" min="0" step="1" value="6">
       </div>
     </div>
@@ -456,7 +451,7 @@ body {
             <input class="input" id="ovDaily" type="number" placeholder="기본값" style="background:var(--card)">
           </div>
           <div class="field-group">
-            <label class="field-label" for="ovMult">시외 횟수</label>
+            <label class="field-label" for="ovMult">시외 키로수</label>
             <input class="input" id="ovMult" type="number" placeholder="기본값" style="background:var(--card)">
           </div>
           <button class="btn-sm ghost" id="ovClearBtn" type="button">초기화</button>
@@ -774,15 +769,6 @@ function copyText(text, btn, origLabel) {
   }
 }
 
-document.getElementById('copyDailyBtn').addEventListener('click', function() {
-  copyText(buildOutputs().dailyText, this, '일비 복사');
-});
-document.getElementById('copyTransBtn').addEventListener('click', function() {
-  copyText(buildOutputs().transText, this, '시외 복사');
-});
-document.getElementById('copyTollBtn').addEventListener('click', function() {
-  copyText(buildOutputs().tollText, this, '통행료 복사');
-});
 document.getElementById('nextMonthBtn').addEventListener('click', () => {
   currentMonth = shiftMonth(currentMonth, 1);
   localStorage.setItem('currentMonth', currentMonth);
